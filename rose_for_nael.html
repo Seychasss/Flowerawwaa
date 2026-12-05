@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Rose for Nael</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; font-family:"Segoe UI", system-ui, sans-serif; color:#ffeaf1; }
+  body { background:radial-gradient(circle at 50% 35%, #3b1630 0%, #1b0a18 55%, #0b040b 100%); }
+  canvas { position:fixed; inset:0; width:100%; height:100%; }
+  main { position:relative; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; text-align:center; }
+  #rose { height:min(56vh, 480px); max-width:100%; overflow:visible; filter:drop-shadow(0 0 28px rgba(255,50,110,.35)); }
+
+  .stem { stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1.8s ease forwards; }
+  .leaf { transform:scale(0); animation:pop .9s cubic-bezier(.3,1.5,.5,1) forwards; }
+  .petal { transform:scale(0) rotate(-50deg); opacity:0; animation:bloom 1.5s cubic-bezier(.25,1.25,.45,1) forwards; }
+  .swirl { stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1s ease 3.4s forwards; }
+  .sway { transform-origin:200px 500px; animation:sway 6s ease-in-out 4s infinite; }
+
+  @keyframes draw  { to { stroke-dashoffset:0; } }
+  @keyframes pop   { to { transform:scale(1); } }
+  @keyframes bloom { to { transform:scale(1) rotate(0); opacity:1; } }
+  @keyframes sway  { 0%,100% { transform:rotate(0); } 25% { transform:rotate(1.5deg); } 75% { transform:rotate(-1.5deg); } }
+  @keyframes rise  { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+
+  h1 { font-family:Georgia, serif; font-style:italic; font-size:clamp(1.8rem, 5vw, 3rem); margin-top:14px;
+       text-shadow:0 0 22px #ff4d88; opacity:0; animation:rise 1.2s ease 3s forwards; }
+  #typed { min-height:3em; margin-top:8px; color:#ffc2d6; font-size:clamp(.95rem, 2.5vw, 1.15rem); }
+  button { cursor:pointer; color:#ffeaf1; background:rgba(255,120,165,.12); border:1px solid rgba(255,140,180,.55);
+           border-radius:30px; padding:10px 20px; font-size:.95rem; transition:.25s; }
+  button:hover { background:rgba(255,120,165,.3); transform:translateY(-2px); }
+  #open { position:fixed; top:16px; right:16px; z-index:2; }
+
+  #modal { position:fixed; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; padding:20px;
+           background:rgba(5,0,5,.7); opacity:0; visibility:hidden; transition:.35s; }
+  #modal.show { opacity:1; visibility:visible; }
+  .card { max-width:400px; background:#fff3f6; color:#5a1f35; padding:30px; border-radius:18px; font-family:Georgia, serif;
+          line-height:1.7; box-shadow:0 20px 60px rgba(255,60,120,.35); transform:scale(.8) rotate(-3deg); transition:.35s; }
+  #modal.show .card { transform:none; }
+  .card button { color:#fff; background:#d6336c; margin-top:18px; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<button id="open">Open Note 💌</button>
+
+<main>
+  <svg id="rose" viewBox="0 0 400 520" role="img" aria-label="A blooming rose"></svg>
+  <h1 id="title"></h1>
+  <p id="typed"></p>
+  <button id="replay">Replay Animation ✨</button>
+</main>
+
+<div id="modal">
+  <div class="card">
+    <h2 id="noteTitle"></h2>
+    <p id="noteText"></p>
+    <button id="close">Close ♡</button>
+  </div>
+</div>
+
+<script>
+// ===== EDIT YOUR TEXT HERE =====
+const NAME    = "Nael";
+const TITLE   = `Happy Birthday, ${NAME}! 🌹`;
+const MESSAGE = "May your day bloom as beautifully as this rose.";
+const NOTE    = "I wanted to give you a flower that never wilts. I hope this year brings you lots of happiness, good surprises, and reasons to smile. 💗";
+// ===============================
+
+const $ = id => document.getElementById(id);
+$("title").textContent = TITLE;
+$("noteTitle").textContent = `Dear ${NAME},`;
+$("noteText").textContent = NOTE;
+
+function buildRose() {
+  // petal rings, from outside to center: [size, count, angle offset, light color, dark color]
+  const rings = [
+    [118, 5,  0, "#e8325f", "#6d0622"],
+    [100, 5, 36, "#f0416c", "#7a0827"],
+    [ 82, 5, 8,  "#f6527a", "#82092b"],
+    [ 65, 4, 50, "#fa6287", "#8a0a2e"],
+    [ 49, 4, 5,  "#fb6f91", "#7d0828"],
+    [ 34, 3, 60, "#ff7d9c", "#720622"]
+  ];
+  let defs = "", petals = "", n = 0;
+  rings.forEach(([r, count, offset, light, dark], i) => {
+    defs += `<radialGradient id="g${i}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${r}">
+      <stop offset=".25" stop-color="${dark}"/><stop offset="1" stop-color="${light}"/></radialGradient>`;
+    const d = `M0 8 C${-.7*r} ${.05*r} ${-r} ${-.65*r} ${-.5*r} ${-.9*r}
+      Q${-.2*r} ${-1.08*r} 0 ${-.96*r} Q${.25*r} ${-1.1*r} ${.55*r} ${-.87*r}
+      C${r} ${-.6*r} ${.7*r} ${.05*r} 0 8Z`;
+    for (let k = 0; k < count; k++) {
+      petals += `<g transform="rotate(${offset + k * 360 / count})">
+        <path class="petal" style="animation-delay:${1.4 + i * .28 + k * .06}s" d="${d}"
+          fill="url(#g${i})" stroke="#ff9ab4" stroke-opacity=".55" stroke-width="1.3"/></g>`;
+      n++;
+    }
+  });
+
+  const leaf = (x, y, angle, delay) => `
+    <g transform="translate(${x} ${y}) rotate(${angle})"><g class="leaf" style="animation-delay:${delay}s">
+      <path d="M0 0 C20 -40 75 -42 112 0 C75 38 25 36 0 0Z" fill="url(#green)"/>
+      <path d="M0 0 Q55 -5 104 0 M28 -2 l16 -15 M45 -3 l18 17 M65 -3 l15 -13"
+        stroke="#a8efc0" stroke-opacity=".5" stroke-width="1.5" fill="none"/>
+    </g></g>`;
+
+  $("rose").innerHTML = `
+    <defs>${defs}
+      <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#5fd18a"/><stop offset="1" stop-color="#125a37"/></linearGradient>
+    </defs>
+    <g class="sway">
+      <path class="stem" pathLength="1" d="M200 510 C188 420 214 330 200 190" fill="none" stroke="#2c9159" stroke-width="9" stroke-linecap="round"/>
+      ${leaf(199, 390, -155, 1.0)}
+      ${leaf(202, 345, -28, 1.3)}
+      <g transform="translate(200 160)">
+        <g transform="translate(0 55)">
+          ${leaf(0, 0, 20, 1.5)}${leaf(0, 0, 160, 1.6)}${leaf(0, 0, 90, 1.7)}
+        </g>
+        <g transform="scale(1 .9)">
+          ${petals}
+          <path class="swirl" pathLength="1" fill="none" stroke="#ffb0c4" stroke-width="2.5" stroke-linecap="round"
+            d="M2 1 C-5 -3 -2 -11 6 -9 C17 -5 11 12 -3 11 C-20 8 -17 -18 2 -20 C22 -20 28 5 13 18"/>
+        </g>
+      </g>
+    </g>`;
+}
+
+// Typewriter message
+let typer;
+function typeMessage() {
+  clearTimeout(typer);
+  $("typed").textContent = "";
+  let i = 0;
+  const letters = Array.from(MESSAGE);
+  const step = () => {
+    if (i < letters.length) {
+      $("typed").textContent += letters[i++];
+      typer = setTimeout(step, 55);
+    }
+  };
+  typer = setTimeout(step, 3800);
+}
+
+// Falling petals, twinkling stars, and heart bursts
+const canvas = $("sky"), ctx = canvas.getContext("2d");
+let W, H, stars, falling, hearts = [];
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  stars = Array.from({length: Math.min(130, W / 9)}, () => ({x:rand(0,W), y:rand(0,H), r:rand(.4,1.6), p:rand(0,6.28)}));
+  falling = Array.from({length: Math.min(40, W / 30)}, () => ({
+    x:rand(0,W), y:rand(-H,H), s:rand(6,13), v:rand(.4,1.2), a:rand(0,6.28), spin:rand(-.02,.02)
+  }));
+}
+
+function burst(x, y) {
+  for (let i = 0; i < 22; i++) {
+    const a = rand(0, 6.28), sp = rand(1, 4.5);
+    hearts.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 1, life:1, size:rand(12,24)});
+  }
+}
+
+function animate(t) {
+  ctx.clearRect(0, 0, W, H);
+
+  for (const s of stars) {
+    ctx.fillStyle = `rgba(255,220,180,${.25 + .55 * Math.abs(Math.sin(t / 900 + s.p))})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
+  }
+
+  for (const p of falling) {
+    p.y += p.v; p.a += p.spin; p.x += Math.sin(t / 1200 + p.s) * .6;
+    if (p.y > H + 20) { p.y = -20; p.x = rand(0, W); }
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, .35 + .65 * Math.abs(Math.cos(p.a * 2)));
+    ctx.fillStyle = "rgba(240,65,110,.65)";
+    ctx.beginPath();
+    ctx.moveTo(0, p.s);
+    ctx.bezierCurveTo(-p.s * 1.3, 0, -p.s * .7, -p.s, 0, -p.s * .6);
+    ctx.bezierCurveTo(p.s * .7, -p.s, p.s * 1.3, 0, 0, p.s);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  hearts = hearts.filter(h => h.life > 0);
+  for (const h of hearts) {
+    h.x += h.vx; h.y += h.vy; h.vy += .05; h.life -= .014;
+    ctx.globalAlpha = Math.max(h.life, 0);
+    ctx.fillStyle = "#ff6f9f";
+    ctx.font = `${h.size}px serif`;
+    ctx.fillText("♥", h.x, h.y);
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animate);
+}
+
+function replay() {
+  buildRose();
+  const title = $("title");
+  title.style.animation = "none";
+  void title.offsetWidth;          // restart the CSS animation
+  title.style.animation = "";
+  typeMessage();
+}
+
+$("replay").onclick = replay;
+$("open").onclick = () => { $("modal").classList.add("show"); burst(W / 2, H / 3); };
+$("close").onclick = () => $("modal").classList.remove("show");
+addEventListener("pointerdown", e => { if (!e.target.closest("button, #modal")) burst(e.clientX, e.clientY); });
+addEventListener("resize", resize);
+
+resize();
+replay();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
