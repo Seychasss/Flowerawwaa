@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday, Lintang 🌹</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #2c1523, #120810 75%);
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff0f6;
+      overflow: hidden;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+    }
+
+    .hearts,
+    .sparkles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .heart {
+      position: absolute;
+      bottom: -45px;
+      left: var(--x, 50%);
+      font-size: var(--size, 20px);
+      color: rgba(255, 117, 168, var(--alpha, 0.78));
+      filter: drop-shadow(0 0 10px rgba(255, 77, 141, 0.55));
+      animation: floatUp var(--duration, 7s) linear var(--delay, 0s) infinite;
+    }
+
+    .sparkle {
+      position: absolute;
+      bottom: -30px;
+      left: var(--x, 50%);
+      font-size: var(--size, 14px);
+      color: var(--color, #ffe066);
+      opacity: 0;
+      filter: drop-shadow(0 0 6px rgba(255, 224, 102, 0.55));
+      animation: sparkleDrift var(--duration, 6s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    /* Top-right clickable button and popup */
+    .corner-popup-area {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .corner-btn {
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 158, 187, 0.55);
+      background: rgba(42, 21, 35, 0.88);
+      color: #fff0f6;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s ease, background 0.2s ease;
+    }
+
+    .corner-btn:hover {
+      background: rgba(225, 29, 72, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .corner-btn:active {
+      transform: scale(0.97);
+    }
+
+    .popup-card {
+      width: min(260px, calc(100vw - 36px));
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 158, 187, 0.45);
+      background: rgba(28, 12, 23, 0.95);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      text-align: left;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .popup-card.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #f9a8d4;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #fbcfe8;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .close-btn:hover {
+      color: #ffffff;
+    }
+
+    .popup-card p {
+      font-size: 0.98rem;
+      line-height: 1.45;
+      color: #fff0f6;
+      word-break: break-word;
+    }
+
+    .scene,
+    .message {
+      position: relative;
+      z-index: 5;
+    }
+
+    .scene {
+      width: 260px;
+      height: 310px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rose-svg {
+      width: 240px;
+      height: 300px;
+      overflow: visible;
+      filter: drop-shadow(0 10px 24px rgba(190, 18, 60, 0.28));
+    }
+
+    .anim-stem {
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      animation: drawStem 1.1s ease-out forwards;
+    }
+
+    .anim-leaf-left {
+      transform-box: fill-box;
+      transform-origin: right center;
+      transform: scale(0) rotate(12deg);
+      opacity: 0;
+      animation: popLeafLeft 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+    }
+
+    .anim-leaf-right {
+      transform-box: fill-box;
+      transform-origin: left center;
+      transform: scale(0) rotate(-12deg);
+      opacity: 0;
+      animation: popLeafRight 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards;
+    }
+
+    .anim-sepal {
+      transform-box: fill-box;
+      transform-origin: center top;
+      transform: scale(0.2);
+      opacity: 0;
+      animation: popScale 0.55s ease-out 1.05s forwards;
+    }
+
+    .anim-petal {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transform: scale(0.18);
+      opacity: 0;
+      animation: bloomPetal 0.95s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 1.2s) forwards;
+    }
+
+    .message {
+      margin-top: 8px;
+      max-width: 420px;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeMessage 1s ease-out 2.25s forwards;
+    }
+
+    .message h1 {
+      font-size: 1.55rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .message p {
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: #fbcfe8;
+    }
+
+    .replay-btn {
+      margin-top: 18px;
+      padding: 8px 18px;
+      border: 1px solid rgba(251, 113, 133, 0.5);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      opacity: 0;
+      animation: fadeMessage 0.8s ease-out 2.55s forwards;
+    }
+
+    .replay-btn:hover {
+      background: rgba(251, 113, 133, 0.24);
+    }
+
+    @keyframes drawStem {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes popLeafLeft {
+      to {
+        opacity: 1;
+        transform: scale(1) rotate(-14deg);
+      }
+    }
+
+    @keyframes popLeafRight {
+      to {
+        opacity: 1;
+        transform: scale(1) rotate(14deg);
+      }
+    }
+
+    @keyframes popScale {
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes bloomPetal {
+      0% {
+        opacity: 0;
+        transform: scale(0.18);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes fadeMessage {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) scale(0.85);
+        opacity: 0;
+      }
+      15% {
+        opacity: 1;
+      }
+      50% {
+        transform: translateY(-50vh) translateX(14px) scale(1);
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-110vh) translateX(-12px) scale(1.05);
+        opacity: 0;
+      }
+    }
+
+    @keyframes sparkleDrift {
+      0% {
+        transform: translateY(0) translateX(0) rotate(0deg) scale(0.7);
+        opacity: 0;
+      }
+      20% {
+        opacity: var(--alpha, 0.85);
+      }
+      50% {
+        transform: translateY(-50vh) translateX(18px) rotate(120deg) scale(1.1);
+      }
+      80% {
+        opacity: var(--alpha, 0.85);
+      }
+      100% {
+        transform: translateY(-110vh) translateX(-16px) rotate(240deg) scale(0.8);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts" id="hearts" aria-hidden="true"></div>
+  <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+
+  <div class="corner-popup-area">
+    <button
+      type="button"
+      class="corner-btn"
+      id="cornerBtn"
+      aria-expanded="false"
+      aria-controls="cornerPopup"
+      onclick="togglePopup()"
+    >
+      Open Note 💌
+    </button>
+
+    <div class="popup-card" id="cornerPopup" role="dialog" aria-label="Popup note">
+      <div class="popup-header">
+        <span>Note</span>
+        <button type="button" class="close-btn" aria-label="Close popup" onclick="togglePopup(false)">
+          ×
+        </button>
+      </div>
+      <p>hihu</p>
+    </div>
+  </div>
+
+  <div class="scene" id="scene">
+    <svg class="rose-svg" viewBox="0 0 240 300" role="img" aria-label="Blooming red rose">
+      <defs>
+        <linearGradient id="stemGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#48c774" />
+          <stop offset="55%" stop-color="#25855a" />
+          <stop offset="100%" stop-color="#155237" />
+        </linearGradient>
+
+        <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#52d17c" />
+          <stop offset="65%" stop-color="#27875c" />
+          <stop offset="100%" stop-color="#144d33" />
+        </linearGradient>
+
+        <radialGradient id="outerPetalGrad" cx="45%" cy="25%" r="75%">
+          <stop offset="0%" stop-color="#ff758f" />
+          <stop offset="55%" stop-color="#e11d48" />
+          <stop offset="100%" stop-color="#7f1d1d" />
+        </radialGradient>
+
+        <radialGradient id="midPetalGrad" cx="45%" cy="22%" r="75%">
+          <stop offset="0%" stop-color="#ff8fa3" />
+          <stop offset="55%" stop-color="#be123c" />
+          <stop offset="100%" stop-color="#6b0f26" />
+        </radialGradient>
+
+        <radialGradient id="innerPetalGrad" cx="50%" cy="20%" r="75%">
+          <stop offset="0%" stop-color="#ffb3c1" />
+          <stop offset="52%" stop-color="#e11d48" />
+          <stop offset="100%" stop-color="#500724" />
+        </radialGradient>
+      </defs>
+
+      <!-- Stem connected directly into the rose base -->
+      <path
+        class="anim-stem"
+        d="M 120 148 Q 116 210 120 282"
+        fill="none"
+        stroke="url(#stemGrad)"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+
+      <!-- Thorns -->
+      <path class="anim-leaf-left" d="M 118 192 L 109 197 L 118 201 Z" fill="#2f855a" />
+      <path class="anim-leaf-right" d="M 121 224 L 130 229 L 121 233 Z" fill="#276749" />
+
+      <!-- Left & Right Leaves -->
+      <g class="anim-leaf-left">
+        <path
+          d="M 118 208 C 86 192, 58 202, 46 220 C 66 232, 96 228, 118 208 Z"
+          fill="url(#leafGrad)"
+        />
+        <path
+          d="M 115 209 C 92 212, 70 216, 52 219"
+          fill="none"
+          stroke="#9ae6b4"
+          stroke-width="1.3"
+          stroke-linecap="round"
+          opacity="0.65"
+        />
+      </g>
+
+      <g class="anim-leaf-right">
+        <path
+          d="M 121 216 C 153 200, 181 210, 194 228 C 174 240, 144 236, 121 216 Z"
+          fill="url(#leafGrad)"
+        />
+        <path
+          d="M 124 217 C 147 220, 169 224, 188 227"
+          fill="none"
+          stroke="#9ae6b4"
+          stroke-width="1.3"
+          stroke-linecap="round"
+          opacity="0.65"
+        />
+      </g>
+
+      <!-- Sepal cup under the rose head -->
+      <g class="anim-sepal">
+        <path
+          d="M 120 152 L 96 138 L 108 156 L 120 162 L 132 156 L 144 138 Z"
+          fill="#237a52"
+        />
+      </g>
+
+      <!-- Outer Rose Petals -->
+      <path
+        class="anim-petal"
+        style="--delay: 1.20s;"
+        d="M 120 148 C 72 152, 42 120, 52 84 C 60 56, 92 56, 120 82 Z"
+        fill="url(#outerPetalGrad)"
+      />
+      <path
+        class="anim-petal"
+        style="--delay: 1.28s;"
+        d="M 120 148 C 168 152, 198 120, 188 84 C 180 56, 148 56, 120 82 Z"
+        fill="url(#outerPetalGrad)"
+      />
+      <path
+        class="anim-petal"
+        style="--delay: 1.36s;"
+        d="M 120 150 C 86 154, 68 134, 74 106 C 82 86, 104 88, 120 106 Z"
+        fill="url(#midPetalGrad)"
+      />
+      <path
+        class="anim-petal"
+        style="--delay: 1.44s;"
+        d="M 120 150 C 154 154, 172 134, 166 106 C 158 86, 136 88, 120 106 Z"
+        fill="url(#midPetalGrad)"
+      />
+
+      <!-- Crown / Upper Petals -->
+      <path
+        class="anim-petal"
+        style="--delay: 1.54s;"
+        d="M 120 118 C 82 114, 62 84, 76 54 C 90 30, 114 38, 120 62 Z"
+        fill="url(#midPetalGrad)"
+      />
+      <path
+        class="anim-petal"
+        style="--delay: 1.62s;"
+        d="M 120 118 C 158 114, 178 84, 164 54 C 150 30, 126 38, 120 62 Z"
+        fill="url(#midPetalGrad)"
+      />
+      <path
+        class="anim-petal"
+        style="--delay: 1.72s;"
+        d="M 120 124 C 94 122, 86 86, 102 52 C 110 34, 130 34, 138 52 C 154 86, 146 122, 120 124 Z"
+        fill="url(#innerPetalGrad)"
+      />
+
+      <!-- Inner Swirl Center -->
+      <path
+        class="anim-petal"
+        style="--delay: 1.85s;"
+        d="M 120 122 C 102 120, 98 92, 112 72 C 118 64, 128 66, 132 76 C 138 92, 134 120, 120 122 Z"
+        fill="#be123c"
+      />
+      <path
+        class="anim-petal"
+        style="--delay: 1.95s;"
+        d="M 116 112 C 108 102, 112 84, 122 78 C 128 84, 129 98, 122 108 Z"
+        fill="#ff8fa3"
+      />
+    </svg>
+  </div>
+
+  <div class="message">
+    <h1>Happy Birthday, Lintang! 🌹🎂</h1>
+    <p>Hope your day getting betterrr</p>
+    <button class="replay-btn" onclick="replayAnimation()">Replay Animation</button>
+  </div>
+
+  <script>
+    const heartsContainer = document.getElementById("hearts");
+    const heartCount = 22;
+    const heartSymbols = ["♥", "♡", "💕"];
+
+    for (let i = 0; i < heartCount; i++) {
+      const heart = document.createElement("span");
+      heart.className = "heart";
+      heart.textContent = heartSymbols[i % heartSymbols.length];
+
+      const xPos = `${Math.round((i / heartCount) * 92 + 4)}%`;
+      const size = `${16 + ((i * 5) % 14)}px`;
+      const duration = `${6 + (i % 5)}s`;
+      const delay = `${-((i * 0.85) % 6)}s`;
+      const alpha = (0.5 + ((i % 4) * 0.14)).toFixed(2);
+
+      heart.style.setProperty("--x", xPos);
+      heart.style.setProperty("--size", size);
+      heart.style.setProperty("--duration", duration);
+      heart.style.setProperty("--delay", delay);
+      heart.style.setProperty("--alpha", alpha);
+
+      heartsContainer.appendChild(heart);
+    }
+
+    const sparklesContainer = document.getElementById("sparkles");
+    const sparkleCount = 22;
+    const sparkleGlyphs = ["✦", "✧", "⋆", "✨"];
+    const sparkleColors = ["#ffe066", "#ffd8e8", "#ff9ebb", "#ffffff"];
+
+    for (let i = 0; i < sparkleCount; i++) {
+      const item = document.createElement("span");
+      item.className = "sparkle";
+      item.textContent = sparkleGlyphs[i % sparkleGlyphs.length];
+
+      const xPos = `${Math.round(((i * 37) % 94) + 3)}%`;
+      const size = `${11 + ((i * 3) % 10)}px`;
+      const duration = `${5 + (i % 5)}s`;
+      const delay = `${-((i * 0.75) % 5)}s`;
+      const alpha = (0.45 + ((i % 4) * 0.14)).toFixed(2);
+      const color = sparkleColors[i % sparkleColors.length];
+
+      item.style.setProperty("--x", xPos);
+      item.style.setProperty("--size", size);
+      item.style.setProperty("--duration", duration);
+      item.style.setProperty("--delay", delay);
+      item.style.setProperty("--alpha", alpha);
+      item.style.setProperty("--color", color);
+
+      sparklesContainer.appendChild(item);
+    }
+
+    function togglePopup(forceState) {
+      const popup = document.getElementById("cornerPopup");
+      const btn = document.getElementById("cornerBtn");
+      const nextState = typeof forceState === "boolean" ? forceState : !popup.classList.contains("open");
+
+      popup.classList.toggle("open", nextState);
+      btn.setAttribute("aria-expanded", String(nextState));
+    }
+
+    function replayAnimation() {
+      const animatedNodes = document.querySelectorAll(
+        ".anim-stem, .anim-leaf-left, .anim-leaf-right, .anim-sepal, .anim-petal, .message, .replay-btn"
+      );
+      animatedNodes.forEach((el) => {
+        el.style.animation = "none";
+        el.offsetHeight;
+        el.style.animation = "";
+      });
+    }
+  </script>
+</body>
+</html>
